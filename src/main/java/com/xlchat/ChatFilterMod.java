@@ -28,13 +28,13 @@ import java.util.stream.Collectors;
 public final class ChatFilterMod {
     private static final String CONFIG_FILE = "xlchat.txt";
     private static final Logger LOGGER = LogManager.getLogger(Core.MODID);
-    private static List<String> triggers = Collections.emptyList();
+    private static volatile List<String> triggers = Collections.emptyList();
 
     static {
         loadConfig();
     }
 
-    private static void loadConfig() {
+    private static String loadConfig() {
         Path path = FMLPaths.CONFIGDIR.get().resolve(CONFIG_FILE);
         try {
             if (Files.notExists(path)) {
@@ -45,16 +45,17 @@ public final class ChatFilterMod {
                         "#",
                         "bad_word",
                         "spam_link"
-                ), StandardCharsets.UTF_8);
+                ), StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE_NEW);
             }
             triggers = Files.readAllLines(path, StandardCharsets.UTF_8).stream()
                     .map(String::trim)
                     .filter(s -> !s.isEmpty() && !s.startsWith("#"))
-                    .map(String::toLowerCase)
+                    .map(s -> s.toLowerCase(Locale.ROOT))
                     .collect(Collectors.toList());
+            return null;
         } catch (IOException e) {
             LOGGER.error("[xL ChatFilter] не удалось прочитать {}: {}", path, e.getMessage());
-            triggers = Collections.emptyList();
+            return e.toString();
         }
     }
 
@@ -75,13 +76,18 @@ public final class ChatFilterMod {
         d.register(Commands.literal("xlchat")
                 .then(Commands.literal("reload")
                         .executes(ctx -> {
-                            loadConfig();
+                            String failure = loadConfig();
+                            if (failure != null) {
+                                ctx.getSource().sendFailure(Component.literal(
+                                        "Не удалось прочитать xlchat.txt. Сохранён прежний фильтр. " + failure));
+                                return 0;
+                            }
                             ctx.getSource().sendSuccess(
                                     () -> Component.literal("[xL ChatFilter] Триггеры перезагружены.")
                                             .withStyle(ChatFormatting.GREEN),
                                     false
                             );
-                            return 0;
+                            return 1;
                         })
                 )
         );
