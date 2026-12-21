@@ -1,8 +1,7 @@
-xL Chat Filter NeoForge 1.21.1
-===================================
-So far, this is just a simple chat filter on the client side for
-`1.21.1` `NeoForge` `21.1.117` (not tested on others).
+# xlchat
 
-The mod is installed in the `mods` folder of your game directory.
+Клиентский мод для Minecraft 1.21.1 на NeoForge. Поместите JAR в `mods/` клиента. При первом запуске появится `config/xlchat.txt`.
 
-Start game once and edit `config/xlchat.txt` to add triggers.
+Укажите по одной фразе на строку. Мод скрывает входящее сообщение, если оно содержит любую из фраз без учёта регистра. Пустые строки и строки с `#` в начале пропускаются. После правки выполните `/xlchat reload` в игре.
+
+На сервере xlmine щелчок по нику в чате открывает меню действий игрока.
