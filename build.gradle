@@ -5,6 +5,10 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.78'
 }
 repositories {
+    exclusiveContent {
+        forRepository { maven { url = "https://api.modrinth.com/maven" } }
+        filter { includeModule 'maven.modrinth', 'chat-heads' }
+    }
     mavenCentral()
     maven { url = "https://maven.neoforged.net/releases" }
     maven { url = "https://maven.parchmentmc.org" }
@@ -53,12 +57,20 @@ neoForge {
     }
 }
 sourceSets.main.resources { srcDir 'src/generated/resources' }
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.compileClasspath
 configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
 dependencies {
     implementation "net.neoforged:neoforge:${neo_version}"
+    compileOnly 'maven.modrinth:chat-heads:ZPylso9i' // 0.15.7, NeoForge 1.21
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+}
+test {
+    useJUnitPlatform()
+    workingDir = layout.buildDirectory.get().asFile
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
