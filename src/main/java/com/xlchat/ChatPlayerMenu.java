@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -155,17 +156,17 @@ public final class ChatPlayerMenu {
     }
 
     private enum Action {
-        DUEL("⚔", "Дуэль", 0xFFFFC875),
-        REACTIONS("♥", "Реакции", 0xFFFFA9C7),
-        FRIEND("+", "В друзья", 0xFF84E8C0),
-        MESSAGE("✉", "Написать", 0xFF9ADEFA);
+        DUEL("⚔", "xlchat.duel", 0xFFFFC875),
+        REACTIONS("♥", "xlchat.reactions", 0xFFFFA9C7),
+        FRIEND("+", "xlchat.friend", 0xFF84E8C0),
+        MESSAGE("✉", "xlchat.message", 0xFF9ADEFA);
 
         private final String icon;
-        private final String title;
+        private final Component title;
         private final int color;
         Action(String icon, String title, int color) {
             this.icon = icon;
-            this.title = title;
+            this.title = Component.translatable(title);
             this.color = color;
         }
 

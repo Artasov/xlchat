@@ -1,12 +1,18 @@
 package com.xlchat.mixin;
 
+import com.llamalad7.mixinextras.sugar.Local;
+import com.xlchat.InlineHeads;
 import com.xlchat.PlayerMentions;
 import com.xlchat.PlayerPresence;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -22,5 +28,20 @@ abstract class ChatComponentMixin {
             at = @At("HEAD"), argsOnly = true)
     private Component xlchat$mentions(Component message) {
         return PlayerMentions.decorate(message);
+    }
+
+    @ModifyArg(method = "addMessageToDisplayQueue", index = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/GuiMessage$Line;<init>(ILnet/minecraft/util/FormattedCharSequence;Lnet/minecraft/client/GuiMessageTag;Z)V"))
+    private FormattedCharSequence xlchat$layoutHeads(FormattedCharSequence text) {
+        return InlineHeads.layout(text);
+    }
+
+    @ModifyArg(method = "render", index = 1, at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;III)I",
+            ordinal = 0))
+    private FormattedCharSequence xlchat$renderHeads(Font font, FormattedCharSequence text, int x, int y, int color,
+                                                    @Local(argsOnly = true) GuiGraphics graphics) {
+        if (text instanceof InlineHeads heads) heads.render(graphics, x, y, color);
+        return text;
     }
 }

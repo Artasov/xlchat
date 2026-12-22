@@ -23,7 +23,8 @@ import java.util.regex.Pattern;
 
 @EventBusSubscriber(modid = Core.MODID, value = Dist.CLIENT)
 public final class PlayerPresence {
-    private static final Pattern STATUS = Pattern.compile("(" + PlayerMentions.NAME + ") (joined|left) the game");
+    private static final Pattern STATUS = Pattern.compile("(" + PlayerMentions.NAME
+            + ") (joined the game|left the game|присоединился к игре|покинул игру)");
     private static final Pattern NAME = Pattern.compile(PlayerMentions.NAME);
     private static final LinkedHashMap<String, PlayerInfo> departed = new LinkedHashMap<>();
     private static final Map<String, Integer> waiting = new LinkedHashMap<>();
@@ -97,28 +98,36 @@ public final class PlayerPresence {
             return NAME.matcher(name).matches() ? new Status(name, key.endsWith(".joined")) : null;
         }
         var match = STATUS.matcher(message.getString());
-        return match.matches() ? new Status(match.group(1), match.group(2).equals("joined")) : null;
+        if (!match.matches()) return null;
+        return new Status(match.group(1), match.group(2).equals("joined the game") || match.group(2).equals("присоединился к игре"));
+    }
+
+    static Component prefix(PlayerInfo player) {
+        if (player == null) return Component.empty();
+        Component prefix = tabPrefix(player.getTabListDisplayName(), player.getProfile().getName());
+        if (prefix.getString().isBlank() && player.getTeam() != null) return player.getTeam().getPlayerPrefix();
+        return prefix;
     }
 
     private static void show(String name, boolean joined, PlayerInfo player) {
-        Component prefix = player == null ? Component.empty() : tabPrefix(player.getTabListDisplayName(), name);
-        if (prefix.getString().isBlank() && player != null && player.getTeam() != null) {
-            prefix = player.getTeam().getPlayerPrefix();
-        }
-        Component line = format(name, joined, prefix);
-        setHead(player);
         var mc = Minecraft.getInstance();
+        Component line = format(name, joined, prefix(player), mc.getLanguageManager().getSelected());
+        setHead(player);
         mc.gui.getChat().addMessage(line, null, mc.isSingleplayer() ? GuiMessageTag.systemSinglePlayer() : GuiMessageTag.system());
     }
 
-    static Component format(String name, boolean joined, Component prefix) {
+    static Component format(String name, boolean joined, Component prefix, String language) {
         var line = Component.empty();
         if (!prefix.getString().isBlank()) {
             line.append(prefix);
             if (!prefix.getString().endsWith(" ")) line.append(" ");
         }
-        return line.append(Component.literal(name).withStyle(ChatFormatting.WHITE).withStyle(s -> s.withClickEvent(PlayerMentions.menu(name))))
-                .append(Component.literal(joined ? " joined" : " left").withStyle(joined ? ChatFormatting.GREEN : ChatFormatting.RED));
+        line.append(Component.literal(name).withStyle(ChatFormatting.WHITE).withStyle(s -> s.withClickEvent(PlayerMentions.menu(name))));
+        // For other locales use Minecraft's own sentence, including its word order.
+        String key = (language.equals("ru_ru") || language.equals("en_us") ? "xlchat." : "multiplayer.player.")
+                + (joined ? "joined" : "left");
+        return Component.translatable(key, line.withStyle(ChatFormatting.WHITE))
+                .withStyle(joined ? ChatFormatting.GREEN : ChatFormatting.RED);
     }
 
     static Component tabPrefix(Component tab, String name) {
@@ -136,7 +145,7 @@ public final class PlayerPresence {
         return prefix;
     }
 
-    private static void setHead(PlayerInfo player) {
+    static void setHead(PlayerInfo player) {
         if (ModList.get().isLoaded("chat_heads")) Heads.set(player);
     }
 

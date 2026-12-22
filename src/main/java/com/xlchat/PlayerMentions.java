@@ -1,16 +1,19 @@
 package com.xlchat;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.entity.EntityType;
 
 import java.util.ArrayDeque;
 import java.util.Optional;
-import java.util.function.Predicate;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 public final class PlayerMentions {
@@ -21,29 +24,55 @@ public final class PlayerMentions {
 
     private PlayerMentions() {}
 
-    public static Component decorate(Component message) {
+    static PlayerInfo find(String name) {
         var minecraft = Minecraft.getInstance();
         var connection = minecraft.getConnection();
-        if (connection == null) return message;
-        return decorate(message, name -> {
-            var id = minecraft.getPlayerSocialManager().getDiscoveredUUID(name);
-            var info = id.equals(Util.NIL_UUID) ? null : connection.getPlayerInfo(id);
-            return (info != null && info.getProfile().getName().equals(name)) || PlayerPresence.recent(name) != null;
-        });
+        if (connection == null) return null;
+        var id = minecraft.getPlayerSocialManager().getDiscoveredUUID(name);
+        var info = id.equals(Util.NIL_UUID) ? null : connection.getPlayerInfo(id);
+        return info != null && info.getProfile().getName().equals(name) ? info : PlayerPresence.recent(name);
+    }
+
+    public static Component decorate(Component message) {
+        if (Minecraft.getInstance().getConnection() == null) return message;
+        String key = message.getContents() instanceof TranslatableContents t ? t.getKey() : "";
+        if (key.startsWith("xlchat.") || key.equals("multiplayer.player.joined") || key.equals("multiplayer.player.left")) {
+            return message;
+        }
+        boolean death = key.startsWith("death.");
+        // CMI chat, presence notices and custom minigame cards have their own sender layout.
+        boolean formatted = !death && message.visit((style, text) -> {
+            var click = style.getClickEvent();
+            return click != null && PLAYER_ACTION.matcher(click.getValue()).matches() ? Optional.of(true) : Optional.empty();
+        }, Style.EMPTY).isPresent();
+        boolean heads = !formatted && InlineHeads.enabled();
+        Component result = decorate(message, name -> {
+            var player = find(name);
+            if (player == null) return null;
+            return formatted ? Component.empty() : PlayerPresence.prefix(player);
+        }, heads, death);
+        // Chat Heads otherwise adds a second copy of the first participant's face.
+        if (heads && result != message && result.visit((style, text) ->
+                InlineHeads.isSpace(style, text) ? Optional.of(true) : Optional.empty(), Style.EMPTY).isPresent()) {
+            PlayerPresence.setHead(null);
+        }
+        return result;
     }
 
     static ClickEvent menu(String name) {
         return new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/xlplayer " + name);
     }
 
-    // Match across component boundaries (e.g. gradient names), but only change the click
-    // on the matching characters. Preserve hover, insertion, font and individual colors.
-    static Component decorate(Component message, Predicate<String> known) {
-        var matcher = TOKEN.matcher(message.getString());
+    // Match across component boundaries, including gradient names. A null prefix
+    // means an unknown name, an empty one means a player without a rank.
+    static Component decorate(Component message, Function<String, Component> prefix, boolean heads, boolean death) {
+        String plain = message.getString();
+        var matcher = TOKEN.matcher(plain);
         var spans = new ArrayDeque<Span>();
         while (matcher.find()) {
             String token = matcher.group();
-            if (known.test(token)) spans.add(new Span(matcher.start(), matcher.end(), token));
+            Component rank = prefix.apply(token);
+            if (rank != null) spans.add(new Span(matcher.start(), matcher.end(), token, rank));
         }
         if (spans.isEmpty()) return message;
 
@@ -58,7 +87,19 @@ public final class PlayerMentions {
                 int from = Math.max(0, span.start - start);
                 int to = Math.min(text.length(), span.end - start);
                 if (cursor < from) result.append(Component.literal(text.substring(cursor, from)).setStyle(style));
-                result.append(Component.literal(text.substring(from, to)).setStyle(link(style, span.name)));
+                Style linked = style;
+                if (canLink(style)) {
+                    linked = style.withClickEvent(menu(span.name));
+                    if (start + from == span.start) {
+                        if (heads) result.append(InlineHeads.space(span.name));
+                        String rank = span.rank.getString();
+                        if (!rank.isBlank() && !plain.substring(0, span.start).stripTrailing().endsWith(rank.strip())) {
+                            result.append(InlineHeads.rank(span.rank));
+                        }
+                    }
+                    if (death) linked = linked.withColor(ChatFormatting.WHITE);
+                }
+                result.append(Component.literal(text.substring(from, to)).setStyle(linked));
                 cursor = to;
                 if (span.end > offset[0]) break;
                 spans.removeFirst();
@@ -69,18 +110,16 @@ public final class PlayerMentions {
         return result;
     }
 
-    private static Style link(Style style, String name) {
+    private static boolean canLink(Style style) {
         var hover = style.getHoverEvent();
+        if (hover != null && hover.getAction() == HoverEvent.Action.SHOW_ITEM) return false;
         var entity = hover == null ? null : hover.getValue(HoverEvent.Action.SHOW_ENTITY);
-        if (entity != null && entity.type != EntityType.PLAYER) return style;
+        if (entity != null && entity.type != EntityType.PLAYER) return false;
         var click = style.getClickEvent();
-        if (click != null) {
-            boolean reply = click.getAction() == ClickEvent.Action.SUGGEST_COMMAND && PRIVATE_MESSAGE.matcher(click.getValue()).matches();
-            boolean author = click.getAction() == ClickEvent.Action.RUN_COMMAND && PLAYER_ACTION.matcher(click.getValue()).matches();
-            if (!reply && !author) return style;
-        }
-        return style.withClickEvent(menu(name));
+        return click == null
+                || click.getAction() == ClickEvent.Action.SUGGEST_COMMAND && PRIVATE_MESSAGE.matcher(click.getValue()).matches()
+                || click.getAction() == ClickEvent.Action.RUN_COMMAND && PLAYER_ACTION.matcher(click.getValue()).matches();
     }
 
-    private record Span(int start, int end, String name) {}
+    private record Span(int start, int end, String name, Component rank) {}
 }
