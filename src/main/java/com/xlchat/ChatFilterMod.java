@@ -68,6 +68,9 @@ public final class ChatFilterMod {
                 return;
             }
         }
+        if (event instanceof ClientChatReceivedEvent.System system && !system.isOverlay()) {
+            FinanceNotice.format(system);
+        }
     }
 
     @SubscribeEvent
