@@ -25,22 +25,27 @@ final class FinanceNotice {
         // Chat tags can reserve a few pixels at the end of each line.
         int limit = (int) (chat.getWidth() / chat.getScale()) - 12;
         Font font = mc.font;
-        int heading = font.width(title);
+        var splitter = font.getSplitter();
+        double heading = splitter.stringWidth(title);
         if (limit <= heading) return;
-        int width = Math.max(heading, font.split(body, limit).stream().mapToInt(font::width).max().orElse(0));
-        int side = (width - heading) / 2;
-        event.setMessage(Component.empty().append(rule(font, side)).append(title)
-                .append(rule(font, width - heading - side)).append("\n").append(body)
+        double width = Math.max(heading, font.split(body, limit).stream()
+                .mapToDouble(splitter::stringWidth).max().orElse(0));
+        double side = (width - heading) / 2;
+        var left = rule(font, side);
+        event.setMessage(Component.empty().append(left).append(title)
+                .append(rule(font, width - heading - splitter.stringWidth(left))).append("\n").append(body)
                 .append("\n").append(rule(font, width)));
     }
 
     // Nonbreaking spaces keep the ends of the struck line intact during vanilla word wrapping.
-    private static Component rule(Font font, int pixels) {
-        int step = Math.max(1, font.width("\u00a0"));
-        int extra = font.width(Component.literal("\u00a0").withStyle(ChatFormatting.BOLD)) - step;
-        int count = pixels / step;
+    private static Component rule(Font font, double pixels) {
+        if (pixels <= 0) return Component.empty();
+        var splitter = font.getSplitter();
+        double step = Math.max(1, splitter.stringWidth("\u00a0"));
+        double extra = splitter.stringWidth(Component.literal("\u00a0").withStyle(ChatFormatting.BOLD)) - step;
+        int count = (int) (pixels / step);
         // Use the actual advance of bold spaces to absorb the few pixels left at the end.
-        int bold = extra > 0 ? Math.min(count, (pixels % step) / extra) : 0;
+        int bold = extra > 0 ? (int) Math.min(count, Math.round((pixels - count * step) / extra)) : 0;
         var line = Component.literal("\u00a0".repeat(count - bold))
                 .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.STRIKETHROUGH);
         if (bold > 0) line.append(Component.literal("\u00a0".repeat(bold)).withStyle(ChatFormatting.BOLD));
