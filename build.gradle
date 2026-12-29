@@ -66,6 +66,10 @@ configurations {
 dependencies {
     implementation "net.neoforged:neoforge:${neo_version}"
     compileOnly 'maven.modrinth:chat-heads:ZPylso9i' // 0.15.7, NeoForge 1.21
+    def pack = providers.gradleProperty('packModsDir').orElse(
+            providers.environmentVariable('APPDATA').map { "${it}/xlmine-launcher/xlartas-client/mods" }
+    ).getOrElse('../pack-mods')
+    compileOnly files("${pack}/jei-1.21.1-neoforge-19.76.1.481.jar")
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
 }
 test {

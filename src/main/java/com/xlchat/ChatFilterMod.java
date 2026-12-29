@@ -74,6 +74,15 @@ public final class ChatFilterMod {
     public static void onClientCommands(RegisterClientCommandsEvent evt) {
         CommandDispatcher<CommandSourceStack> d = evt.getDispatcher();
         d.register(Commands.literal("xlchat")
+                .then(Commands.literal("recipe").then(Commands.argument("item",
+                        net.minecraft.commands.arguments.ResourceLocationArgument.id()).executes(ctx -> {
+                    var id = net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "item");
+                    if (!net.neoforged.fml.ModList.get().isLoaded("jei") || !RecipeLinks.open(id)) {
+                        ctx.getSource().sendFailure(Component.translatable("xlchat.recipe.unavailable", id.toString()));
+                        return 0;
+                    }
+                    return 1;
+                })))
                 .then(Commands.literal("reload")
                         .executes(ctx -> {
                             String failure = loadConfig();

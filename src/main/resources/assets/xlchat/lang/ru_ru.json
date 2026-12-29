@@ -1,4 +1,5 @@
 {
+  "xlchat.recipe.unavailable": "Не удалось открыть рецепт %s в JEI.",
   "xlchat.joined": "%s зашёл",
   "xlchat.left": "%s вышел",
   "xlchat.duel": "Дуэль",
