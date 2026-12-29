@@ -13,7 +13,7 @@ final class FinanceNotice {
 
     static void format(ClientChatReceivedEvent.System event) {
         Component message = event.getMessage();
-        while (message.getContents().equals(Component.empty().getContents()) && message.getSiblings().size() == 1)
+        while (message.getSiblings().size() == 1 && message.getContents().equals(Component.empty().getContents()))
             message = message.getSiblings().getFirst();
         if (!(message.getContents() instanceof TranslatableContents text)
                 || !"xlmine.finance.notice".equals(text.getKey()) || text.getArgs().length != 2
@@ -37,7 +37,13 @@ final class FinanceNotice {
     // Nonbreaking spaces keep the ends of the struck line intact during vanilla word wrapping.
     private static Component rule(Font font, int pixels) {
         int step = Math.max(1, font.width("\u00a0"));
-        return Component.literal("\u00a0".repeat((pixels + step / 2) / step))
+        int extra = font.width(Component.literal("\u00a0").withStyle(ChatFormatting.BOLD)) - step;
+        int count = pixels / step;
+        // Use the actual advance of bold spaces to absorb the few pixels left at the end.
+        int bold = extra > 0 ? Math.min(count, (pixels % step) / extra) : 0;
+        var line = Component.literal("\u00a0".repeat(count - bold))
                 .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.STRIKETHROUGH);
+        if (bold > 0) line.append(Component.literal("\u00a0".repeat(bold)).withStyle(ChatFormatting.BOLD));
+        return line;
     }
 }
