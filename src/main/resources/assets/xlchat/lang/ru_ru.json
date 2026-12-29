@@ -4,5 +4,7 @@
   "xlchat.duel": "Дуэль",
   "xlchat.reactions": "Реакции",
   "xlchat.friend": "В друзья",
-  "xlchat.message": "Написать"
+  "xlchat.message": "Написать",
+  "xlchat.tpa": "Запросить телепортацию",
+  "xlchat.report": "Пожаловаться"
 }

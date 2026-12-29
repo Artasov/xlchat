@@ -4,5 +4,7 @@
   "xlchat.duel": "Duel",
   "xlchat.reactions": "Reactions",
   "xlchat.friend": "Add friend",
-  "xlchat.message": "Message"
+  "xlchat.message": "Message",
+  "xlchat.tpa": "Request teleport",
+  "xlchat.report": "Report player"
 }

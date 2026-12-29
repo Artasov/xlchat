@@ -63,6 +63,7 @@ public final class ChatPlayerMenu {
         var info = minecraft.getConnection() == null ? null : minecraft.getConnection().getPlayerInfo(player);
         if (info == null) info = PlayerPresence.recent(player);
         int width = Math.max(MIN_WIDTH, minecraft.font.width(player) + 34);
+        for (Action action : actions) width = Math.max(width, minecraft.font.width(action.title) + 36);
         int height = TITLE_HEIGHT + ROW_HEIGHT * actions.size() + FOOTER;
         double guiScale = minecraft.getWindow().getGuiScale();
         float scale = guiScale <= 2 ? 1f : (float) (Math.round(guiScale * 0.75) / guiScale);
@@ -159,7 +160,9 @@ public final class ChatPlayerMenu {
         DUEL("⚔", "xlchat.duel", 0xFFFFC875),
         REACTIONS("♥", "xlchat.reactions", 0xFFFFA9C7),
         FRIEND("+", "xlchat.friend", 0xFF84E8C0),
-        MESSAGE("✉", "xlchat.message", 0xFF9ADEFA);
+        TPA("→", "xlchat.tpa", 0xFFBCADEB),
+        MESSAGE("✉", "xlchat.message", 0xFF9ADEFA),
+        REPORT("!", "xlchat.report", 0xFFFF9797);
 
         private final String icon;
         private final Component title;
@@ -175,6 +178,8 @@ public final class ChatPlayerMenu {
                 case DUEL -> new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/xl-minigames:duel menu " + player);
                 case REACTIONS -> new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                         "/xlmine-plugin:xlplayer " + player + " reactions");
+                case TPA -> new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tpa " + player);
+                case REPORT -> new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/xlmine-plugin:xlplayer " + player + " report");
                 case MESSAGE -> new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/msg " + player + " ");
                 case FRIEND -> new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/xl-minigames:friends add " + player);
             };
