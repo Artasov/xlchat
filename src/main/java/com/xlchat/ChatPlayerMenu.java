@@ -59,7 +59,7 @@ public final class ChatPlayerMenu {
 
         String player = match.group(1);
         boolean self = minecraft.player != null && minecraft.player.getGameProfile().getName().equalsIgnoreCase(player);
-        List<Action> actions = self ? List.of(Action.REACTIONS) : ALL_ACTIONS;
+        List<Action> actions = self ? List.of(Action.PROFILE, Action.REACTIONS) : ALL_ACTIONS;
         var info = minecraft.getConnection() == null ? null : minecraft.getConnection().getPlayerInfo(player);
         if (info == null) info = PlayerPresence.recent(player);
         int width = Math.max(MIN_WIDTH, minecraft.font.width(player) + 34);
@@ -67,6 +67,7 @@ public final class ChatPlayerMenu {
         int height = TITLE_HEIGHT + ROW_HEIGHT * actions.size() + FOOTER;
         double guiScale = minecraft.getWindow().getGuiScale();
         float scale = guiScale <= 2 ? 1f : (float) (Math.round(guiScale * 0.75) / guiScale);
+        scale = Math.min(scale, Math.min((chat.height - 14f - MARGIN * 2) / height, (chat.width - MARGIN * 2f) / width));
         int left = position((int) x, (int) Math.ceil(width * scale), chat.width, MARGIN);
         int top = position((int) y, (int) Math.ceil(height * scale), chat.height - 14, 6);
         popup = new Popup(chat, player, info == null ? null : info.getSkin(), actions, left, top, width, height, scale);
@@ -157,6 +158,7 @@ public final class ChatPlayerMenu {
     }
 
     private enum Action {
+        PROFILE("☰", "xlchat.profile", 0xFFC9A9FF),
         DUEL("⚔", "xlchat.duel", 0xFFFFC875),
         REACTIONS("♥", "xlchat.reactions", 0xFFFFA9C7),
         FRIEND("+", "xlchat.friend", 0xFF84E8C0),
@@ -175,6 +177,7 @@ public final class ChatPlayerMenu {
 
         void execute(ChatScreen screen, String player) {
             ClickEvent click = switch (this) {
+                case PROFILE -> new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/profile view " + player);
                 case DUEL -> new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/xl-minigames:duel menu " + player);
                 case REACTIONS -> new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                         "/xlmine-plugin:xlplayer " + player + " reactions");

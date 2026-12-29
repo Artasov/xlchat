@@ -2,6 +2,7 @@
   "xlchat.recipe.unavailable": "Could not open the JEI recipe for %s.",
   "xlchat.joined": "%s joined",
   "xlchat.left": "%s left",
+  "xlchat.profile": "Profile",
   "xlchat.duel": "Duel",
   "xlchat.reactions": "Reactions",
   "xlchat.friend": "Add friend",
