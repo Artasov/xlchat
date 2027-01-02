@@ -1,7 +1,6 @@
 package com.xlchat;
 
 import dzwdz.chat_heads.ChatHeads;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
@@ -74,7 +73,7 @@ public final class InlineHeads implements FormattedCharSequence {
             if (player != null) {
                 int[] remaining = {position};
                 FormattedCharSequence before = sink -> text.accept((i, s, c) -> remaining[0]-- > 0 && sink.accept(i, s, c));
-                positions.add(new Face(Minecraft.getInstance().font.width(before), player));
+                positions.add(new Face(ChatFonts.history().width(before), player));
             }
             return true;
         });

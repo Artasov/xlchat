@@ -24,11 +24,12 @@ final class FinanceNotice {
         var chat = mc.gui.getChat();
         // Chat tags can reserve a few pixels at the end of each line.
         int limit = (int) (chat.getWidth() / chat.getScale()) - 12;
-        Font font = mc.font;
+        Font font = ChatFonts.history();
         var splitter = font.getSplitter();
         double heading = splitter.stringWidth(title);
         if (limit <= heading) return;
-        double width = Math.max(heading, font.split(body, limit).stream()
+        // Include head spacers and translated ranks added later to the displayed copy.
+        double width = Math.max(heading, font.split(PlayerMentions.decorate(body), limit).stream()
                 .mapToDouble(splitter::stringWidth).max().orElse(0));
         double side = (width - heading) / 2;
         var left = rule(font, side);

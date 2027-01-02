@@ -62,11 +62,12 @@ public final class ChatPlayerMenu {
         List<Action> actions = self ? List.of(Action.PROFILE, Action.REACTIONS) : ALL_ACTIONS;
         var info = minecraft.getConnection() == null ? null : minecraft.getConnection().getPlayerInfo(player);
         if (info == null) info = PlayerPresence.recent(player);
-        int width = Math.max(MIN_WIDTH, minecraft.font.width(player) + 34);
-        for (Action action : actions) width = Math.max(width, minecraft.font.width(action.title) + 36);
         int height = TITLE_HEIGHT + ROW_HEIGHT * actions.size() + FOOTER;
         double guiScale = minecraft.getWindow().getGuiScale();
         float scale = guiScale <= 2 ? 1f : (float) (Math.round(guiScale * 0.75) / guiScale);
+        var menuFont = ChatFonts.menu(scale);
+        int width = Math.max(MIN_WIDTH, menuFont.width(player) + 34);
+        for (Action action : actions) width = Math.max(width, menuFont.width(action.title) + 36);
         scale = Math.min(scale, Math.min((chat.height - 14f - MARGIN * 2) / height, (chat.width - MARGIN * 2f) / width));
         int left = position((int) x, (int) Math.ceil(width * scale), chat.width, MARGIN);
         int top = position((int) y, (int) Math.ceil(height * scale), chat.height - 14, 6);
@@ -90,7 +91,7 @@ public final class ChatPlayerMenu {
         Popup visible = current(event.getScreen());
         if (visible == null) return;
         GuiGraphics graphics = event.getGuiGraphics();
-        var font = Minecraft.getInstance().font;
+        var font = ChatFonts.menu(visible.scale());
         int right = visible.width();
         int bottom = visible.height();
         float pixel = (float) (1 / (Minecraft.getInstance().getWindow().getGuiScale() * visible.scale()));

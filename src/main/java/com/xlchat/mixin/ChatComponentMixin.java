@@ -1,6 +1,9 @@
 package com.xlchat.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.xlchat.ChatFonts;
 import com.xlchat.InlineHeads;
 import com.xlchat.PlayerMentions;
 import com.xlchat.PlayerPresence;
@@ -18,6 +21,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ChatComponent.class)
 abstract class ChatComponentMixin {
+    @ModifyExpressionValue(method = {"render", "addMessageToDisplayQueue", "getClickedComponentStyleAt", "getTagIconLeft"},
+            at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;font:Lnet/minecraft/client/gui/Font;"),
+            require = 5)
+    private Font xlchat$historyFont(Font original) {
+        return ChatFonts.history();
+    }
+
+    @ModifyReturnValue(method = "getLineHeight", at = @At("RETURN"))
+    private int xlchat$leading(int height) {
+        // Leave room for accents and descenders. Scrolling and click tests use this same value.
+        return height + 2;
+    }
+
+    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE", target = "Ljava/lang/Math;round(D)J"))
+    private long xlchat$centerLine(long offset) {
+        return offset - 1;
+    }
+
     @Inject(method = "addMessage(Lnet/minecraft/network/chat/Component;)V", at = @At("HEAD"), cancellable = true)
     private void xlchat$presence(Component message, CallbackInfo ci) {
         if (PlayerPresence.handle(message)) ci.cancel();

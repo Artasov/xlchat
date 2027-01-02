@@ -3,6 +3,9 @@
   "minVersion": "0.8",
   "package": "com.xlchat.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ChatComponentMixin", "PlayerSocialManagerMixin"],
+  "client": [
+    "ChatComponentMixin", "ChatScreenMixin", "FontAccess", "PlayerSocialManagerMixin",
+    "DuelLayoutMixin", "TypingIndicatorMixin"
+  ],
   "injectors": { "defaultRequire": 1 }
 }
