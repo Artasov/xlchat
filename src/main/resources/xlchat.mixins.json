@@ -5,7 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "ChatComponentMixin", "ChatScreenMixin", "FontAccess", "PlayerSocialManagerMixin",
-    "DuelLayoutMixin", "TypingIndicatorMixin"
+    "DuelLayoutMixin", "DuelAvatarMixin", "TypingIndicatorMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

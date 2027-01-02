@@ -38,7 +38,7 @@ final class FinanceNotice {
                 .append("\n").append(rule(font, width)));
     }
 
-    // Nonbreaking spaces keep the ends of the struck line intact during vanilla word wrapping.
+    // Nonbreaking spaces keep the ends of the divider intact during vanilla word wrapping.
     private static Component rule(Font font, double pixels) {
         if (pixels <= 0) return Component.empty();
         var splitter = font.getSplitter();
@@ -47,8 +47,7 @@ final class FinanceNotice {
         int count = (int) (pixels / step);
         // Use the actual advance of bold spaces to absorb the few pixels left at the end.
         int bold = extra > 0 ? (int) Math.min(count, Math.round((pixels - count * step) / extra)) : 0;
-        var line = Component.literal("\u00a0".repeat(count - bold))
-                .withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.STRIKETHROUGH);
+        var line = Component.literal("\u00a0".repeat(count - bold)).withStyle(ChatDividers.STYLE);
         if (bold > 0) line.append(Component.literal("\u00a0".repeat(bold)).withStyle(ChatFormatting.BOLD));
         return line;
     }
